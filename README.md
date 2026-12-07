@@ -16,6 +16,9 @@ python -m streamlit run src/main.py
 
 ## Read the results
 
+For classification and regression, rows with missing target values are excluded.
+Feature cleaning preserves the original target values on the remaining rows.
+
 The report ranks models by classification accuracy, regression R², or
 clustering silhouette score, depending on the task. Higher scores rank first,
 including negative R² values. A negative R² means the model scored below a
