@@ -36,31 +36,29 @@ def convert_column_types(df: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
-def clean_data(df: pd.DataFrame) -> pd.DataFrame:
-    """
-    Cleans the input DataFrame by:
-    1. Handling missing values dynamically
-    2. Removing duplicates on Percentage
-    3. Handling outliers (IQR method)
-    4. Fixing data types
-    """
+def clean_data(df: pd.DataFrame, target_variable: str | None = None) -> pd.DataFrame:
+    """Clean feature values and preserve the observed labels on retained rows."""
     df = df.copy()
+    feature_columns = df.columns
+    if target_variable is not None:
+        is_target = df.columns == target_variable
+        if is_target.sum() != 1:
+            raise ValueError(f"Expected exactly one target column named '{target_variable}'.")
+        df = df.dropna(subset=[target_variable])
+        if df.empty:
+            raise ValueError(f"Target column '{target_variable}' has no labeled rows.")
+        feature_columns = df.columns[~is_target]
 
-
-# Drop a Column: > 50% missing
-# Mode Imputation: < 15% missing
-# Assign "Unknown": 15% - 50% missing
-    
-    # Calculate percentage of missing values for each column
-    missing_percentage = df.isnull().sum() / len(df)
+    missing_percentage = df[feature_columns].isnull().mean()
 
     # Drop columns with more than 50% missing data
     cols_to_drop = missing_percentage[missing_percentage > 0.50].index
     if not cols_to_drop.empty:
         df.drop(columns=cols_to_drop, inplace=True)
+        feature_columns = feature_columns.drop(cols_to_drop)
         print(f"Dropped columns with >50% missing values: {list(cols_to_drop)}")
 
-    for col in df.columns:
+    for col in feature_columns:
         if df[col].isnull().sum() > 0:
             missing_pct = df[col].isnull().sum() / len(df)
             
@@ -83,7 +81,7 @@ def clean_data(df: pd.DataFrame) -> pd.DataFrame:
     df = df.drop_duplicates()
 
     # Outliers (IQR) Handling 
-    numeric_cols = df.select_dtypes(include=[np.number]).columns
+    numeric_cols = df[feature_columns].select_dtypes(include=[np.number]).columns
     for col in numeric_cols:
         Q1 = df[col].quantile(0.25)
         Q3 = df[col].quantile(0.75)
@@ -92,25 +90,20 @@ def clean_data(df: pd.DataFrame) -> pd.DataFrame:
         upper_bound = Q3 + 1.5 * IQR
         df[col] = np.clip(df[col], lower_bound, upper_bound)
 
-    # Data type Conversion
-    df = convert_column_types(df)
+    df[feature_columns] = convert_column_types(df[feature_columns])
 
     return df
 
-def process_data(df: pd.DataFrame):
-    """
-    Accepts a DataFrame (from data ingestion), applies:
-    1. Column name conversion
-    2. Data cleaning
-    Returns:
-        original_shape: tuple (rows, columns)
-        cleaned_df: cleaned DataFrame
-        cleaned_shape: tuple (rows, columns)
-    """
+def process_data(df: pd.DataFrame, target_variable: str | None = None) -> pd.DataFrame:
+    """Normalize column names and clean the data with an optional raw target name."""
     print(f"Original shape: {df.shape}")
-    
+
+    target_column = to_camel_case(target_variable) if target_variable is not None else None
+    if target_column == "":
+        raise ValueError("The target column name needs at least one ASCII letter or digit.")
+
     df = convert_columns_to_camel_case(df)
-    df = clean_data(df)
+    df = clean_data(df, target_variable=target_column)
     
     print(f"Shape after cleaning: {df.shape}")
     return df

@@ -13,7 +13,7 @@ from feature_engineering import preprocess_features
 from model_selection import get_models
 from model_training_evaluation import train_and_evaluate_models
 
-def run_pipeline(file_path: str, target_variable: str):
+def run_pipeline(file_path: str, target_variable: str | None):
     all_results = {}
     try:
         if not target_variable:
@@ -22,14 +22,11 @@ def run_pipeline(file_path: str, target_variable: str):
         ingestion = DataIngestion(file_path=file_path, target_variable=target_variable)
         if ingestion.df is None: return {"error": "Failed to load data."}
         
-        cleaned_df = process_data(ingestion.df)
+        cleaned_df = process_data(ingestion.df, target_variable=target_variable)
         all_results['processing'] = {'cleaned_shape': cleaned_df.shape, 'head': cleaned_df.head().to_dict('records')}
 
         if target_variable:
-            target_variable_camel = to_camel_case(target_variable)
-            if target_variable_camel not in cleaned_df.columns:
-                return {"error": f"Target variable '{target_variable}' not found after processing."}
-            target_variable = target_variable_camel
+            target_variable = to_camel_case(target_variable)
         
         eda_results = perform_eda(cleaned_df, target_variable=target_variable)
         all_results['eda'] = eda_results
