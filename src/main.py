@@ -84,7 +84,11 @@ def generate_html_report(results: dict) -> str:
          html += f"<p><b>Processed Data Shape:</b> {fe_res.get('processed_shape')}</p>"
     html += "<h2>Step 5 & 6: Model Training & Evaluation</h2>"
     eval_results = results.get('training_evaluation', {})
-    html += f"<p><strong>Best Model Found:</strong> {eval_results.get('best_model_name', 'N/A')} (Score: {eval_results.get('best_model_score', 0):.4f})</p>"
+    best_model_name = eval_results.get('best_model_name')
+    if best_model_name is None:
+        html += "<p>No model returned a valid evaluation score.</p>"
+    else:
+        html += f"<p><strong>Best Model Found:</strong> {best_model_name} (Score: {eval_results['best_model_score']:.4f})</p>"
     html += "<h3>All Model Reports</h3><div class='dataframe'>"
     report_df = pd.DataFrame(eval_results.get('all_model_reports', {})).T.reset_index().rename(columns={'index': 'Model'})
     html += report_df.to_html(index=False, classes='styled-table') + "</div>"
@@ -132,7 +136,11 @@ if st.session_state.results:
                 st.write(f"**{name.replace('_', ' ').title()}**"); st.image(f"data:image/png;base64,{b64}")
         with st.expander("Step 5 & 6: Model Training & Evaluation", expanded=True):
             eval_results = results.get('training_evaluation', {})
-            st.success(f"Best Model Found: **{eval_results.get('best_model_name')}** (Score: {eval_results.get('best_model_score', 0):.4f})")
+            best_model_name = eval_results.get('best_model_name')
+            if best_model_name is None:
+                st.warning("No model returned a valid evaluation score.")
+            else:
+                st.success(f"Best Model Found: **{best_model_name}** (Score: {eval_results['best_model_score']:.4f})")
             report_df = pd.DataFrame(eval_results.get('all_model_reports', {})).T.reset_index().rename(columns={'index': 'Model'})
             st.dataframe(report_df.style.format(precision=4))
         st.header("Download Full Report")
