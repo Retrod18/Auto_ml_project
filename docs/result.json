@@ -1,0 +1,22 @@
+{
+ "problem": "classification",
+ "metric": "accuracy",
+ "scores": {
+  "LogisticRegression": 1,
+  "RandomForestClassifier": 1,
+  "GradientBoostingClassifier": 0.9444444444444444,
+  "KNeighborsClassifier": 0.9444444444444444,
+  "DecisionTreeClassifier": 0.9444444444444444,
+  "SVC": 1,
+  "XGBClassifier": 0.9444444444444444
+ },
+ "shape": [
+  178,
+  14
+ ],
+ "corr": {
+  "Flavanoids & TotalPhenols": 0.8645635000951147,
+  "Flavanoids & Od280Od315": 0.787193901866951,
+  "Od280Od315 & TotalPhenols": 0.6999493647911861
+ }
+}
